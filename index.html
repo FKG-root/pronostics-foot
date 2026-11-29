@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pronostics Foot</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{
+  --bg:#eef3f1; --surface:#ffffff; --fg:#14201b; --muted:#566660; --line:#d3ddd8;
+  --home:#0e6b7d; --draw:#85928b; --away:#bf6f19; --ok:#1f7a45; --bad:#b3362b; --accent:#0e6b7d;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1614; --surface:#16211e; --fg:#e6efeb; --muted:#9aaca4; --line:#2a3a35;
+    --home:#4fb3c6; --draw:#7d8a84; --away:#e09a4a; --ok:#5cc58a; --bad:#ee7a6e; --accent:#4fb3c6; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1614; --surface:#16211e; --fg:#e6efeb; --muted:#9aaca4; --line:#2a3a35;
+  --home:#4fb3c6; --draw:#7d8a84; --away:#e09a4a; --ok:#5cc58a; --bad:#ee7a6e; --accent:#4fb3c6; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--fg); font-family:var(--font-body); font-size:15px; line-height:1.5;
+  padding-block:24px 48px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap{max-width:720px; margin:0 auto; display:flex; flex-direction:column; gap:16px}
+h1,h2{font-family:var(--font-head); margin:0; text-wrap:balance}
+h1{font-size:1.9rem; line-height:1.1; letter-spacing:-0.01em}
+h2{font-size:1.05rem}
+.sub{color:var(--muted); margin:4px 0 0}
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:14px; min-width:0}
+.teams{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.field{display:flex; flex-direction:column; gap:4px; min-width:0}
+label,.lab{font-size:.72rem; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:600}
+select,input[type=number],textarea{
+  font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--line); border-radius:6px;
+  padding:9px 10px; width:100%; min-width:0;
+}
+textarea{resize:vertical}
+select:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.strength{font-size:.8rem; color:var(--muted); font-variant-numeric:tabular-nums}
+.adj{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.adj input[type=range],.field input[type=range]{width:100%; accent-color:var(--accent)}
+.adj output,.field output{font-variant-numeric:tabular-nums; font-weight:600; color:var(--fg)}
+.row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+details{border-top:1px solid var(--line); padding-top:10px}
+summary{cursor:pointer; font-weight:600; font-size:.9rem}
+.offs{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-top:10px}
+.odds{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px}
+.verdict{display:flex; flex-direction:column; gap:2px}
+.verdict .big{font-family:var(--font-head); font-size:1.5rem; font-weight:700; line-height:1.15; text-wrap:balance}
+.verdict .conf{color:var(--muted); font-size:.9rem}
+.bar{display:flex; height:44px; border-radius:8px; overflow:hidden; gap:2px}
+.seg{display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-variant-numeric:tabular-nums; min-width:0; font-size:.95rem}
+.seg.h{background:var(--home)} .seg.d{background:var(--draw)} .seg.a{background:var(--away)}
+:root[data-theme="dark"] .seg{color:#071210}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg{color:#071210}}
+.legend{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; font-size:.8rem; color:var(--muted)}
+.legend b{display:block; color:var(--fg); font-variant-numeric:tabular-nums; font-size:1rem}
+.legend div:nth-child(2){text-align:center} .legend div:nth-child(3){text-align:right}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px}
+.stat{border:1px solid var(--line); border-radius:8px; padding:10px 12px; min-width:0}
+.stat b{display:block; font-family:var(--font-head); font-size:1.2rem; font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted); font-size:.78rem}
+.scores{display:flex; gap:8px; flex-wrap:wrap}
+.chip{border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-variant-numeric:tabular-nums; font-size:.88rem}
+.tag{display:inline-block; border-radius:999px; padding:2px 10px; font-size:.78rem; font-weight:700; color:#fff}
+.tag.go{background:var(--ok)} .tag.no{background:var(--draw)}
+:root[data-theme="dark"] .tag{color:#071210}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tag{color:#071210}}
+button{
+  font:inherit; font-weight:600; cursor:pointer; border-radius:6px; padding:9px 14px;
+  border:1px solid var(--accent); background:var(--accent); color:#fff;
+}
+:root[data-theme="dark"] button.primary{color:#071210}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) button.primary{color:#071210}}
+button.ghost{background:transparent; color:var(--fg); border-color:var(--line)}
+button.small{padding:4px 10px; font-size:.85rem}
+button:disabled{opacity:.5; cursor:not-allowed}
+.hist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+.hist li{border:1px solid var(--line); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:6px; min-width:0}
+.hist .t{font-weight:600; overflow-wrap:anywhere}
+.hist .m{color:var(--muted); font-size:.85rem; font-variant-numeric:tabular-nums}
+.ok{color:var(--ok); font-weight:600} .bad{color:var(--bad); font-weight:600}
+.score{font-family:var(--font-head); font-size:1.3rem; font-weight:700; font-variant-numeric:tabular-nums}
+.note{font-size:.88rem; color:var(--muted); border-left:3px solid var(--draw); padding-left:12px}
+.empty{color:var(--muted); margin:0}
+footer{font-size:.8rem; color:var(--muted)}
+@media (max-width:520px){.teams,.adj{grid-template-columns:1fr} h1{font-size:1.6rem}}
+@media (prefers-reduced-motion: no-preference){.seg{transition:flex-basis .25s ease}}
+</style>
+</head>
+<body>
+
+<script id="model">
+/* Données au 27-28 novembre 2026 (sources : classements publiés sur Sky Sports, Sports Mole, ESPN, Vavel, GidStats, statz.ai, soccernews, fcbayern.com).
+   Ligne : [nom, victoires, nuls, défaites, Elo de départ estimé, buts pour, buts contre].
+   Sans classement (0,0,0) : la force repose seulement sur l'Elo de départ.
+   Les buts viennent des mêmes classements. */
+const LEAGUES=[
+{name:"Premier League",d:1650,t:[["Arsenal",9,1,1,2061,17,7],["Brighton",7,1,3,1820,26,9],["Manchester City",7,1,3,1960,22,14],["Liverpool",6,3,2,1930,18,10],["Bournemouth",5,3,3,1790,18,14],["Brentford",5,5,2,1800,24,11],["Leeds United",5,5,2,1760,17,9],["Chelsea",5,1,6,1900,22,23],["Everton",4,4,3,1760,12,14],["Tottenham",4,3,4,1830,12,11],["Hull City",3,5,3,1650,13,11],["Aston Villa",3,6,3,1830,16,19],["Newcastle United",3,4,4,1850,15,18],["Coventry City",4,0,7,1680,13,21],["Fulham",2,5,4,1760,11,13],["Ipswich Town",3,2,6,1670,15,22],["Nottingham Forest",3,3,6,1750,12,17],["Sunderland",2,3,6,1700,8,17],["Manchester United",1,5,5,1800,14,23],["Crystal Palace",2,1,8,1790,12,27]]},
+{name:"La Liga",d:1650,t:[["FC Barcelone",12,0,1,1989,51,15],["Real Madrid",11,0,2,1940,33,11],["Atlético de Madrid",10,1,2,1880,26,10],["Real Betis",8,3,2,1800,21,16],["Real Sociedad",7,1,5,1760,23,23],["Racing Santander",6,2,6,1630,23,33],["FC Séville",5,4,4,1730,18,20],["Athletic Bilbao",4,4,4,1790,15,12],["Deportivo Alavés",4,4,5,1680,18,18],["Villarreal",4,3,6,1790,19,18],["Espanyol",4,3,6,1670,14,14],["Deportivo La Corogne",3,6,4,1640,16,17],["Osasuna",4,3,6,1700,13,23],["Celta Vigo",2,7,4,1730,11,12],["Levante",2,6,6,1650,18,25],["Rayo Vallecano",3,3,6,1700,15,22],["Valence",3,3,7,1690,9,20],["Getafe",3,3,7,1700,8,21],["Elche",2,5,6,1640,15,21],["Málaga",0,5,8,1620,9,24]]},
+{name:"Serie A",d:1650,t:[["Lazio",10,2,0,1800,28,9],["AS Roma",9,3,0,1840,36,11],["Inter",9,2,1,1950,32,17],["AC Milan",8,3,1,1850,28,14],["Como",8,2,2,1760,20,10],["Juventus",6,3,3,1860,19,12],["Frosinone",6,2,4,1600,25,20],["Bologne",5,4,4,1780,17,15],["Naples",5,3,4,1880,19,14],["Gênes",5,1,6,1700,13,16],["Cagliari",5,1,6,1660,10,17],["Atalanta",4,3,5,1850,21,24],["Torino",4,2,6,1730,15,18],["Monza",3,1,8,1630,20,25],["Lecce",3,1,8,1640,12,25],["Fiorentina",2,3,7,1760,17,28],["Parme",2,2,8,1660,10,22],["Sassuolo",2,2,8,1660,16,31],["Venise",2,1,10,1620,8,25],["Udinese",1,3,8,1700,13,26]]},
+{name:"Bundesliga",d:1650,t:[["Borussia Dortmund",7,3,0,1860,17,7],["Bayern Munich",6,5,0,1999,30,10],["SC Fribourg",7,1,2,1770,21,10],["RB Leipzig",7,0,3,1840,32,14],["Bayer Leverkusen",6,1,3,1850,24,17],["Werder Brême",5,4,2,1710,24,18],["Eintracht Francfort",4,4,3,1780,18,22],["VfB Stuttgart",4,2,5,1800,17,17],["FC Cologne",3,4,4,1690,16,15],["Paderborn",3,4,4,1620,16,16],["Mayence",4,1,6,1720,21,23],["Elversberg",4,1,6,1620,17,24],["Hambourg",4,1,6,1680,10,24],["FC Augsbourg",3,3,4,1700,23,21],["Hoffenheim",4,0,6,1750,16,18],["Schalke 04",1,4,6,1640,6,19],["Union Berlin",1,4,6,1700,9,28],["Mönchengladbach",1,2,8,1700,15,29]]},
+{name:"Ligue 1",d:1650,t:[["Paris Saint-Germain",8,2,1,1954,25,12],["Paris FC",7,2,3,1690,21,11],["Brest",6,3,3,1720,20,12],["Lille",6,3,2,1790,14,8],["Lyon",6,2,3,1790,16,9],["Marseille",6,0,5,1800,24,17],["Nice",5,2,4,1740,17,15],["Monaco",4,5,2,1790,14,12],["Rennes",5,2,4,1740,22,22],["Lorient",4,4,3,1660,10,9],["Lens",4,2,5,1770,18,16],["Toulouse",3,5,3,1680,16,15],["Le Mans",2,5,4,1600,15,21],["Troyes",3,2,6,1600,10,18],["Auxerre",3,2,6,1650,14,25],["Strasbourg",3,1,7,1720,18,23],["Angers",2,2,7,1630,9,23],["Le Havre",0,2,9,1620,10,25]]},
+{name:"Championship (D2 anglais)",d:1600,t:[["Middlesbrough",10,5,3,1640,34,22],["Stoke City",11,2,4,0,27,19],["Wolverhampton",10,4,3,1700,31,19],["Birmingham City",9,5,3,0,30,15],["West Bromwich",9,5,3,0,28,18],["Southampton",10,5,3,1680,34,16],["Queens Park Rangers",7,7,3,0,26,19],["Swansea City",8,3,6,0,25,22],["Sheffield United",7,5,5,0,26,20],["Portsmouth",7,5,5,0,22,19],["Norwich City",8,1,8,0,35,26],["Blackburn Rovers",7,4,6,0,25,25],["West Ham",6,6,5,1740,38,25],["Wrexham",5,7,5,0,20,21],["Charlton Athletic",5,5,7,0,18,25],["Bristol City",5,4,8,0,17,27],["Cardiff City",4,6,7,0,28,33],["Millwall",5,3,9,0,24,30],["Bolton Wanderers",5,3,9,0,22,33],["Watford",4,3,10,0,13,28],["Lincoln City",4,3,10,0,15,31],["Preston North End",3,3,11,0,18,31],["Burnley",1,8,8,1650,24,35],["Derby County",2,4,11,0,14,35]]},
+{name:"Portugal",d:1620,t:[["FC Porto",11,0,0,1810,27,5],["Benfica",9,1,1,1800,30,10],["Sporting CP",7,3,1,1830,24,11],["Santa Clara",6,3,2,0,16,8],["Arouca",6,2,3,0,13,8],["Académico Viseu",6,2,3,0,15,13],["Gil Vicente",5,3,3,0,10,8],["Braga",5,2,4,1730,13,11],["Moreirense",4,2,5,0,13,18],["Famalicão",3,4,4,1650,15,14],["Nacional",4,1,7,0,13,20],["Alverca",3,3,5,0,14,15],["Estrela Amadora",2,4,5,0,17,22],["Vitória Guimarães",2,3,6,1680,11,12],["Marítimo",2,2,7,0,10,23],["Casa Pia",2,2,7,0,6,20],["Rio Ave",2,1,8,0,9,24],["Estoril",0,2,8,0,5,19]]},
+{name:"Pays-Bas",d:1620,t:[["PSV Eindhoven",10,2,2,1810,48,16],["Ajax",8,4,1,1740,35,15],["Twente",8,3,2,1700,32,13],["AZ Alkmaar",8,2,3,1700,29,17],["Feyenoord",7,4,2,1750,38,20],["Heerenveen",7,3,3,0,27,17],["Fortuna Sittard",6,5,2,0,21,20],["Cambuur",5,3,5,0,28,29],["Go Ahead Eagles",4,5,5,0,24,32],["Excelsior",5,2,7,0,20,31],["Groningen",4,4,6,0,31,32],["PEC Zwolle",4,3,6,0,16,25],["NEC Nimègue",3,5,5,1650,21,25],["Sparta Rotterdam",3,3,7,1630,22,34],["Utrecht",3,3,7,1660,23,37],["Telstar",2,4,8,0,19,29],["ADO La Haye",2,3,8,0,16,28],["Willem II",0,4,10,0,13,43]]},
+{name:"Turquie",d:1600,t:[["Galatasaray",10,1,1,1770,29,16],["Trabzonspor",9,1,2,1700,27,8],["Beşiktaş",8,1,3,1700,27,14],["Amed SFK",7,2,3,0,28,17],["Kasımpaşa",6,5,2,0,21,15],["Fenerbahçe",6,2,4,1760,31,12],["Başakşehir",6,2,4,1660,23,19],["Kocaelispor",6,2,4,0,15,11],["Çaykur Rizespor",6,2,5,0,18,18],["Göztepe",5,3,4,1650,23,19],["Çorum FK",5,1,6,0,23,25],["Gençlerbirliği",4,2,6,0,13,21],["Erzurum BB",4,2,6,0,10,18],["Alanyaspor",3,3,7,0,11,22],["Konyaspor",3,2,8,0,10,19],["Gaziantep FK",2,2,8,0,9,20],["Samsunspor",2,1,9,1640,12,28],["Eyüpspor",1,0,11,0,3,31]]},
+{name:"Belgique",d:1620,t:[["Union Saint-Gilloise",10,2,0,1720,31,7],["Club Bruges",10,1,1,1760,32,10],["Charleroi",9,2,2,0,28,15],["Gent",9,1,2,1680,20,7],["Anderlecht",7,2,3,1700,15,12],["Genk",5,3,4,1680,21,15],["Standard Liège",5,3,4,0,20,17],["Lommel",4,4,5,0,16,16],["Cercle Bruges",4,3,6,0,18,23],["Zulte Waregem",4,3,6,0,16,22],["Westerlo",4,2,7,0,26,33],["Beveren",4,2,7,0,14,23],["OH Louvain",3,4,6,0,14,20],["Saint-Trond",3,3,6,0,24,24],["Antwerp",3,3,6,1660,20,26],["Malines",3,3,7,0,15,28],["La Louvière",3,1,9,0,15,27],["Courtrai",1,2,10,0,6,26]]},
+{name:"Écosse",d:1580,t:[["Celtic",11,1,2,1700,32,11],["Rangers",10,3,1,1680,26,12],["Falkirk",7,3,4,0,22,15],["Hearts",7,2,4,1640,34,22],["Dundee United",5,5,3,0,21,17],["St Johnstone",4,5,5,0,18,22],["Dundee",5,2,7,0,19,25],["Aberdeen",4,2,8,1620,18,23],["Hibernian",4,2,8,1630,17,22],["St Mirren",4,2,8,0,13,26],["Motherwell",3,4,7,0,16,23],["Kilmarnock",2,3,9,0,15,33]]},
+{name:"Arabie saoudite",d:1600,t:[["Al-Qadsiah",10,1,2,1700,34,12],["Al-Hilal",10,0,1,1750,32,9],["Al-Nassr",9,1,2,1730,29,14],["Al-Ittihad",8,3,1,1690,22,11],["Al-Ahli",8,0,4,1700,31,20],["NEOM SC",7,1,5,0,18,11],["Al-Ettifaq",5,4,3,0,18,17],["Al-Shabab",4,5,3,0,21,15],["Al-Diriyah",4,4,5,0,12,15],["Al-Khaleej",3,6,4,0,15,21],["Al-Kholood",4,3,5,0,19,27],["Al-Riyadh",3,3,6,0,11,26],["Al-Fayha",2,5,6,0,16,22],["Al-Faisaly",2,5,6,0,15,26],["Al-Hazm",2,4,6,0,14,20],["Al-Fateh",2,3,8,0,11,25],["Al-Taawoun",0,5,7,0,6,20],["Abha",0,3,9,0,7,20]]},
+{name:"Brésil",d:1620,t:[["Flamengo",24,8,4,1760,74,31],["Palmeiras",21,11,5,1750,64,29],["Cruzeiro",21,6,10,1650,60,50],["Fluminense",18,9,10,1690,57,43],["Athletico Paranaense",16,9,11,0,56,47],["Bahia",14,12,10,0,50,46],["Atlético Mineiro",14,10,12,1670,45,41],["RB Bragantino",14,8,14,0,46,41],["Santos",13,11,12,0,51,51],["São Paulo",13,9,15,1640,43,42],["Vasco da Gama",13,8,15,0,47,52],["Coritiba",12,9,15,0,41,52],["Vitória",12,8,16,0,42,54],["Botafogo",11,10,15,1700,47,58],["Corinthians",10,11,15,1630,41,43],["Grêmio",10,11,15,0,40,47],["Mirassol",10,11,15,0,39,49],["Internacional",9,11,16,0,41,49],["Remo",7,11,19,0,42,64],["Chapecoense",5,9,23,0,37,74]]},
+{name:"Argentine (Clausura)",d:1600,t:[["Instituto",10,4,2,0,26,15],["Boca Juniors",9,6,1,1700,24,14],["Vélez Sarsfield",7,7,2,1650,25,17],["Defensa y Justicia",8,4,4,0,21,15],["Lanús",7,5,4,0,19,12],["Newell's Old Boys",5,8,3,0,16,13],["Independiente",6,5,5,1640,15,16],["Gimnasia Mendoza",6,4,6,0,18,17],["Unión Santa Fe",6,3,7,0,24,24],["Platense",5,5,6,0,18,20],["San Lorenzo",5,4,7,0,9,16],["Estudiantes",4,4,8,1660,21,22],["Talleres",3,4,9,0,17,23],["Deportivo Riestra",2,6,8,0,11,19],["Central Córdoba",2,5,9,0,12,26],["Rosario Central",10,4,2,1640,26,12],["Argentinos Juniors",9,4,3,0,20,14],["Gimnasia La Plata",9,4,3,0,25,20],["River Plate",8,2,6,1700,21,14],["Barracas Central",7,5,4,0,17,13],["Belgrano",6,5,5,0,17,15],["Independiente Rivadavia",6,5,5,0,21,24],["Huracán",6,4,6,0,14,16],["Sarmiento",6,3,7,0,23,24],["Tigre",5,4,7,0,16,16],["Atlético Tucumán",4,6,6,0,16,17],["Banfield",3,6,7,0,18,25],["Racing Club",4,3,9,1650,16,24],["Aldosivi",3,2,11,0,16,26],["Estudiantes Río Cuarto",2,3,11,0,10,23]]},
+{name:"Grèce",d:1580,t:[["Panathinaïkos",10,0,1,1650,24,5],["Olympiakos",8,2,1,1680,22,7],["AEK Athènes",7,2,1,1650,24,6],["PAOK",7,1,3,1650,23,13],["Aris Salonique",7,1,3,0,17,17],["OFI Crète",5,2,4,0,14,14],["Kifisia",4,3,5,0,17,21],["Iraklis",3,4,5,0,16,20],["Kalamata",3,4,5,0,17,22],["Panaitolikos",4,0,8,0,9,23],["Asteras Tripolis",1,5,6,0,9,19],["Atromitos",1,4,5,0,10,13],["Levadiakos",1,4,6,0,5,14],["Volos",0,4,8,0,7,20]]},
+{name:"Suisse",d:1580,t:[["Lugano",12,1,1,0,38,16],["Young Boys",9,4,1,1650,44,27],["Sion",9,2,3,0,31,18],["St-Gall",7,2,5,0,26,24],["FC Zurich",6,4,4,0,27,28],["Servette",5,2,7,0,17,18],["Lucerne",4,4,6,0,23,28],["FC Bâle",4,3,7,1640,21,27],["Thoune",4,2,8,0,29,40],["Vaduz",3,2,9,0,26,31],["Grasshoppers",2,5,7,0,17,31],["Lausanne-Sport",1,5,8,0,14,25]]},
+{name:"Autriche",d:1580,t:[["Rapid Vienne",12,0,1,0,42,9],["RB Salzbourg",9,3,1,1660,33,10],["LASK",9,1,3,0,32,16],["Hartberg",6,2,5,0,24,21],["Sturm Graz",5,4,4,1630,22,18],["Ried",5,4,4,0,23,23],["Altach",5,1,8,0,15,22],["Austria Lustenau",4,2,7,0,16,30],["WSG Tirol",3,4,6,0,15,19],["Austria Vienne",3,2,8,0,12,23],["Grazer AK",2,4,8,0,11,35],["Wolfsberger AC",1,3,9,0,9,28]]},
+{name:"Pologne",d:1560,t:[["Lech Poznań",11,2,1,0,35,13],["Górnik Zabrze",10,4,2,0,26,16],["Piast Gliwice",8,4,4,0,28,21],["Legia Varsovie",7,6,2,0,26,15],["Zagłębie Lubin",7,5,4,0,20,19],["Wisła Cracovie",7,4,4,0,22,19],["Pogoń Szczecin",7,3,4,0,21,17],["GKS Katowice",8,0,8,0,28,21],["Jagiellonia",7,0,7,0,19,21],["Motor Lublin",5,4,6,0,23,26],["Korona Kielce",5,3,7,0,14,23],["Widzew Łódź",3,8,5,0,23,22],["Wisła Płock",4,3,8,0,16,25],["Radomiak Radom",4,3,8,0,17,29],["Cracovia",4,3,8,0,19,24],["Raków",5,0,11,0,27,34],["Śląsk Wrocław",3,4,9,0,19,29],["Wieczysta Cracovie",3,2,10,0,20,29]]},
+{name:"Sélections (fiabilité faible)",d:1800,nat:1,t:[["Argentine",0,0,0,2140],["Espagne",0,0,0,2100],["France",0,0,0,2090],["Angleterre",0,0,0,2050],["Portugal (sél.)",0,0,0,2020],["Brésil (sél.)",0,0,0,2000],["Pays-Bas (sél.)",0,0,0,1980],["Allemagne",0,0,0,1960],["Colombie",0,0,0,1950],["Italie",0,0,0,1930],["Croatie",0,0,0,1930],["Uruguay",0,0,0,1930],["Belgique (sél.)",0,0,0,1920],["Maroc",0,0,0,1900],["Japon",0,0,0,1880],["Sénégal",0,0,0,1850],["Mexique",0,0,0,1830],["États-Unis",0,0,0,1810],["Algérie",0,0,0,1760],["Égypte",0,0,0,1750]]}
+];
+/* Modèle :
+   1) force = mélange de l'Elo de départ et de la forme de la saison (points par match, ramenés vers la moyenne).
+      Plus il y a de matchs joués, plus la forme pèse (n / (n + 12)).
+   2) buts attendus : loi de Poisson corrigée Dixon-Coles, ajustée par les buts marqués/encaissés quand ils sont connus.
+   3) option : mélange avec les probabilités déduites des cotes. */
+const K=6, SCALE=260, BASE=1.32, DIV=1100, HOME=65, W0=18, AVGG=1.35, RHO=-0.06;
+LEAGUES.forEach(l=>{let p=0,n=0,s=0,gf=0,gn=0;l.t.forEach(x=>{x.lg=l;if(!x[4])x[4]=l.d;const g=x[1]+x[2]+x[3];if(g){p+=3*x[1]+x[2];n+=g;if(x[5]!=null){gf+=x[5];gn+=g}}s+=x[4]});l.m=n?p/n:0;l.avg=gn?gf/gn:1.35;l.prior=s/l.t.length});
+function games(x){return x[1]+x[2]+x[3]}
+function rating(l,x,off){const g=games(x);if(!g)return x[4]+off;
+  const r=(3*x[1]+x[2]+K*l.m)/(g+K), form=l.prior+SCALE*(r-l.m), w=g/(g+W0);
+  return (1-w)*x[4]+w*form+off}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function goalFactor(a,d){const na=games(a),nd=games(d);if(!na||!nd||a[5]==null||d[6]==null)return 1;
+  const wa=na/(na+10),wd=nd/(nd+10);
+  return clamp(Math.pow((1+wa*((a[5]/na)/a.lg.avg-1))*(1+wd*((d[6]/nd)/d.lg.avg-1)),0.35),0.75,1.35)}
+function pmf(lambda,max){const a=[Math.exp(-lambda)];for(let k=1;k<=max;k++)a.push(a[k-1]*lambda/k);return a}
+function predict(eH,eA,home,fh,fa){
+  const D=eH-eA+home, lh=clamp(BASE*Math.pow(10,D/DIV)*(fh||1),0.2,4.5), la=clamp(BASE*Math.pow(10,-D/DIV)*(fa||1),0.2,4.5), N=10;
+  const ph=pmf(lh,N), pa=pmf(la,N);
+  let p1=0,pn=0,p2=0,over=0,btts=0,tot=0,scores=[];
+  for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){
+    let p=ph[i]*pa[j];
+    if(i===0&&j===0)p*=1-lh*la*RHO; else if(i===0&&j===1)p*=1+lh*RHO; else if(i===1&&j===0)p*=1+la*RHO; else if(i===1&&j===1)p*=1-RHO;
+    tot+=p;
+    if(i>j)p1+=p; else if(i===j)pn+=p; else p2+=p;
+    if(i+j>2)over+=p; if(i>0&&j>0)btts+=p;
+    scores.push({h:i,a:j,p});
+  }
+  scores.sort((x,y)=>y.p-x.p);
+  return {lh,la,p1:p1/tot,pn:pn/tot,p2:p2/tot,over:over/tot,btts:btts/tot,scores:scores.slice(0,5).map(s=>({h:s.h,a:s.a,p:s.p/tot}))};
+}
+function blend(r,odds,wPct){
+  if(!odds||!odds.every(o=>o>1))return {p1:r.p1,pn:r.pn,p2:r.p2,mk:null};
+  const q=odds.map(o=>1/o),s=q[0]+q[1]+q[2],mk={p1:q[0]/s,pn:q[1]/s,p2:q[2]/s},w=clamp(wPct/100,0,0.9);
+  return {p1:(1-w)*r.p1+w*mk.p1,pn:(1-w)*r.pn+w*mk.pn,p2:(1-w)*r.p2+w*mk.p2,mk:mk};
+}
+function pickOf(b){let pick='1',top=b.p1;if(b.pn>top){pick='N';top=b.pn}if(b.p2>top){pick='2';top=b.p2}return {pick,top}}
+function doubleChance(b){return [['1N',b.p1+b.pn],['N2',b.pn+b.p2],['12',b.p1+b.p2]].sort((x,y)=>y[1]-x[1])[0]}
+if(typeof module!=="undefined")module.exports={LEAGUES,rating,goalFactor,predict,blend,pickOf,doubleChance,HOME};
+</script>
+
+<div class="wrap">
+  <header>
+    <h1>Pronostics Foot</h1>
+    <p class="sub">Probabilités de victoire, nul et défaite pour 18 championnats (classements du 27-28 novembre 2026) et des sélections nationales.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="h-match">
+    <h2 id="h-match">Le match</h2>
+    <div class="teams">
+      <div class="field">
+        <label for="selH">Équipe à domicile</label>
+        <select id="selH"></select>
+        <span class="strength" id="strH"></span>
+      </div>
+      <div class="field">
+        <label for="selA">Équipe à l'extérieur</label>
+        <select id="selA"></select>
+        <span class="strength" id="strA"></span>
+      </div>
+    </div>
+    <div class="adj">
+      <div class="field">
+        <label for="adjH">Forme ou absences, domicile : <output id="oH">0</output></label>
+        <input type="range" id="adjH" min="-150" max="150" step="10" value="0">
+      </div>
+      <div class="field">
+        <label for="adjA">Forme ou absences, extérieur : <output id="oA">0</output></label>
+        <input type="range" id="adjA" min="-150" max="150" step="10" value="0">
+      </div>
+    </div>
+    <div class="row">
+      <input type="checkbox" id="neutral"><label for="neutral" style="text-transform:none;letter-spacing:0;font-size:.9rem;color:var(--fg)">Terrain neutre (finale, match à huis clos)</label>
+    </div>
+    <details>
+      <summary>Cotes du marché (recommandé)</summary>
+      <p class="sub" style="font-size:.85rem">Entrez les cotes 1 / N / 2 d'un bookmaker : le modèle les mélange à son calcul. C'est le moyen le plus efficace d'améliorer la fiabilité.</p>
+      <div class="odds">
+        <div class="field"><label for="o1">Cote 1</label><input type="number" id="o1" step="0.01" min="1" inputmode="decimal"></div>
+        <div class="field"><label for="oN">Cote N</label><input type="number" id="oN" step="0.01" min="1" inputmode="decimal"></div>
+        <div class="field"><label for="o2">Cote 2</label><input type="number" id="o2" step="0.01" min="1" inputmode="decimal"></div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label for="wM">Poids du marché : <output id="oW">50</output> %</label>
+        <input type="range" id="wM" min="0" max="90" step="5" value="50">
+      </div>
+    </details>
+    <details>
+      <summary>Niveau relatif des championnats</summary>
+      <p class="sub" style="font-size:.85rem">Les Elo de départ intègrent déjà le niveau de chaque championnat. Ces points s'ajoutent à toutes les équipes d'un championnat si vous voulez corriger l'écart.</p>
+      <div class="offs" id="offs"></div>
+    </details>
+  </section>
+
+  <section class="panel" aria-labelledby="h-pred" aria-live="polite">
+    <h2 id="h-pred">Prédiction</h2>
+    <div class="verdict">
+      <span class="big" id="verdict"></span>
+      <span class="conf" id="conf"></span>
+    </div>
+    <div class="bar" id="bar" role="img" aria-label="Répartition des probabilités"></div>
+    <div class="legend" id="legend"></div>
+    <div class="stats" id="stats"></div>
+    <div>
+      <div class="lab" style="margin-bottom:6px">Scores les plus probables</div>
+      <div class="scores" id="scores"></div>
+    </div>
+    <div class="row"><button class="primary" id="save" type="button">Enregistrer ce pronostic</button></div>
+    <p class="note">Le modèle mélange un Elo de départ estimé et les résultats de la saison, avec les buts marqués et encaissés. Sans cotes, ni blessures réelles, il reste approximatif : au football, les meilleurs modèles et les bookmakers tombent juste environ un match sur deux, et aucun outil ne tient 80 % sur tous les matchs. Pour augmenter votre réussite, ne retenez que les matchs au-dessus du seuil de confiance (panneau suivant) et suivez vos résultats dans le carnet.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-batch">
+    <h2 id="h-batch">Plusieurs matchs d'un coup</h2>
+    <div class="field">
+      <label for="bt">Un match par ligne : « Équipe A - Équipe B » (A reçoit B)</label>
+      <textarea id="bt" rows="5" placeholder="Arsenal - Chelsea&#10;FC Barcelone - Real Madrid&#10;Inter - Naples"></textarea>
+    </div>
+    <div class="field">
+      <label for="th">Seuil de confiance pour recommander : <output id="oT">55</output> %</label>
+      <input type="range" id="th" min="40" max="80" step="1" value="55">
+    </div>
+    <div class="row"><button class="primary" id="runb" type="button">Analyser</button></div>
+    <ul class="hist" id="bout"></ul>
+  </section>
+
+  <section class="panel" aria-labelledby="h-hist">
+    <h2 id="h-hist">Carnet de pronostics</h2>
+    <div class="row" id="summary"></div>
+    <div class="stats" id="calib"></div>
+    <ul class="hist" id="hist"></ul>
+    <div class="row"><button class="ghost small" id="clear" type="button" hidden>Vider le carnet</button><span id="clearAsk" hidden class="row"><span>Tout effacer ?</span><button class="small" id="clearYes" type="button">Oui, effacer</button><button class="ghost small" id="clearNo" type="button">Annuler</button></span></div>
+  </section>
+
+  <footer>Les données sont intégrées à la page à la date indiquée. Les Elo de départ sont des estimations (sauf Arsenal, Bayern, Barcelone et le PSG, issus d'un extrait ClubElo) ; les clubs moins connus partent du niveau moyen de leur championnat. Les classements sont ceux publiés par chaque site, certains avec un match de retard, et la Turquie n'est pas datée. Pas de classement 2026-27 lisible pour le Danemark. Pour mettre à jour après de nouvelles journées, redemandez une version actualisée.</footer>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const pct=x=>Math.round(x*1000)/10;
+  const pc0=x=>Math.round(x*100);
+  const offs=LEAGUES.map(()=>0);
+  const KEY='pronostics-foot-carnet';
+  const sel={H:$('selH'),A:$('selA')};
+  const nz=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+
+  LEAGUES.forEach((l,li)=>{
+    ['H','A'].forEach(k=>{
+      const g=document.createElement('optgroup'); g.label=l.name;
+      l.t.forEach((x,ti)=>{const o=document.createElement('option'); o.value=li+':'+ti; o.textContent=x[0]; g.appendChild(o)});
+      sel[k].appendChild(g);
+    });
+    const d=document.createElement('div'); d.className='field';
+    d.innerHTML='<label for="off'+li+'">'+esc(l.name)+'</label><input type="number" id="off'+li+'" value="0" step="5">';
+    $('offs').appendChild(d);
+  });
+  sel.H.value='0:0'; sel.A.value='0:7';
+
+  function team(v,adj){
+    const p=v.split(':').map(Number), l=LEAGUES[p[0]], x=l.t[p[1]];
+    return {name:x[0], league:l.name, x:x, l:l, e:rating(l,x,offs[p[0]])+adj};
+  }
+  function homeAdv(H,A,neutral){return neutral?0:((H.l.nat&&A.l.nat)?40:HOME)}
+  let current=null;
+
+  function strengthText(T){
+    const g=T.x[1]+T.x[2]+T.x[3];
+    return T.league+' · '+(g?T.x[1]+'V '+T.x[2]+'N '+T.x[3]+'D':'estimation, sans classement')+' · force '+Math.round(T.e);
+  }
+  function analyse(H,A,neutral,odds,wM){
+    const r=predict(H.e,A.e,homeAdv(H,A,neutral),goalFactor(H.x,A.x),goalFactor(A.x,H.x));
+    const b=blend(r,odds,wM), pk=pickOf(b);
+    return {r:r,b:b,pick:pk.pick,top:pk.top,dc:doubleChance(b)};
+  }
+  const TH=()=>+$('th').value/100;
+
+  function render(){
+    LEAGUES.forEach((l,li)=>{const v=parseFloat($('off'+li).value); offs[li]=isNaN(v)?0:v});
+    const aH=+$('adjH').value, aA=+$('adjA').value;
+    $('oH').textContent=(aH>0?'+':'')+aH; $('oA').textContent=(aA>0?'+':'')+aA;
+    $('oW').textContent=$('wM').value; $('oT').textContent=$('th').value;
+    const H=team(sel.H.value,aH), A=team(sel.A.value,aA);
+    $('strH').textContent=strengthText(H); $('strA').textContent=strengthText(A);
+    const odds=[+$('o1').value,+$('oN').value,+$('o2').value];
+    const R=analyse(H,A,$('neutral').checked,odds,+$('wM').value);
+    const r=R.r, b=R.b, same=sel.H.value===sel.A.value;
+    $('verdict').textContent=same?'Choisissez deux équipes différentes':(R.pick==='1'?'Victoire de '+H.name:R.pick==='2'?'Victoire de '+A.name:'Match nul');
+    const level=R.top>=0.6?'Issue nettement favorite':R.top>=0.45?'Issue favorite, match ouvert':'Match très incertain';
+    let conf=level+' : '+pct(R.top)+' % de chances';
+    if(R.top<0.5&&R.dc[1]>=0.72)conf+=' · option plus sûre : double chance '+R.dc[0]+' ('+pct(R.dc[1])+' %)';
+    $('conf').innerHTML=same?'':esc(conf)+' <span class="tag '+(R.top>=TH()?'go">À jouer':'no">Trop incertain')+'</span>';
+    $('bar').innerHTML='<div class="seg h" style="flex:'+b.p1+' 1 0">'+pc0(b.p1)+'%</div><div class="seg d" style="flex:'+b.pn+' 1 0">'+pc0(b.pn)+'%</div><div class="seg a" style="flex:'+b.p2+' 1 0">'+pc0(b.p2)+'%</div>';
+    $('legend').innerHTML='<div>1 · '+esc(H.name)+'<b>'+pct(b.p1)+' %</b></div><div>N · Nul<b>'+pct(b.pn)+' %</b></div><div>2 · '+esc(A.name)+'<b>'+pct(b.p2)+' %</b></div>';
+    $('stats').innerHTML=
+      '<div class="stat"><span class="lab">Buts attendus</span><b>'+r.lh.toFixed(2)+' – '+r.la.toFixed(2)+'</b></div>'+
+      '<div class="stat"><span class="lab">Plus de 2,5 buts</span><b>'+pct(r.over)+' %</b></div>'+
+      '<div class="stat"><span class="lab">Les deux marquent</span><b>'+pct(r.btts)+' %</b></div>'+
+      (b.mk?'<div class="stat"><span class="lab">Marché seul</span><b>'+pc0(b.mk.p1)+' / '+pc0(b.mk.pn)+' / '+pc0(b.mk.p2)+'</b><small>modèle seul : '+pc0(r.p1)+' / '+pc0(r.pn)+' / '+pc0(r.p2)+'</small></div>':'');
+    $('scores').innerHTML=r.scores.map(s=>'<span class="chip">'+s.h+' – '+s.a+' · '+pct(s.p)+' %</span>').join('');
+    $('save').disabled=same;
+    current=same?null:{home:H.name,away:A.name,p1:b.p1,pn:b.pn,p2:b.p2,pick:R.pick,top:R.top};
+  }
+
+  /* Lot de matchs */
+  const ALL=[];LEAGUES.forEach((l,li)=>l.t.forEach((x,ti)=>ALL.push({v:li+':'+ti,k:nz(x[0]),name:x[0]})));
+  const ALIAS={'barcelona':'FC Barcelone','barca':'FC Barcelone','fc barcelona':'FC Barcelone','psg':'Paris Saint-Germain','paris sg':'Paris Saint-Germain','paris':'Paris Saint-Germain','man city':'Manchester City','man united':'Manchester United','man utd':'Manchester United','atletico':'Atlético de Madrid','atletico madrid':'Atlético de Madrid','atleti':'Atlético de Madrid','napoli':'Naples','bayern':'Bayern Munich','dortmund':'Borussia Dortmund','spurs':'Tottenham','sevilla':'FC Séville','valencia':'Valence','real':'Real Madrid','inter milan':'Inter','milan':'AC Milan','roma':'AS Roma','porto':'FC Porto','bruges':'Club Bruges','psv':'PSV Eindhoven','freiburg':'SC Fribourg','frankfurt':'Eintracht Francfort','cologne':'FC Cologne','koln':'FC Cologne','leverkusen':'Bayer Leverkusen','bremen':'Werder Brême','newcastle':'Newcastle United','leeds':'Leeds United','forest':'Nottingham Forest','argentina':'Argentine','spain':'Espagne','england':'Angleterre','germany':'Allemagne','brazil':'Brésil','netherlands':'Pays-Bas (sél.)','belgium':'Belgique (sél.)','morocco':'Maroc','japan':'Japon','croatia':'Croatie','italy':'Italie','mexico':'Mexique','usa':'États-Unis'};
+  function findTeam(q){
+    const k=nz(q); if(!k)return null;
+    const a=ALIAS[k]; if(a){const f=ALL.find(t=>t.name===a); if(f)return f}
+    return ALL.find(t=>t.k===k)||ALL.find(t=>t.k.startsWith(k))||ALL.find(t=>t.k.includes(k))||null;
+  }
+  $('runb').addEventListener('click',()=>{
+    const lines=$('bt').value.split(/\n/).map(s=>s.trim()).filter(Boolean), th=TH();
+    let ok=0,tot=0,html='';
+    lines.forEach(ln=>{
+      const p=ln.split(/\s+(?:vs\.?|v|-|–|—)\s+/i);
+      const h=p.length>1?findTeam(p[0]):null, a=p.length>1?findTeam(p[1]):null;
+      if(!h||!a||h.v===a.v){html+='<li><span class="t">'+esc(ln)+'</span><span class="m">Non reconnu : vérifiez le format et le nom des équipes.</span></li>';return}
+      const H=team(h.v,0),A=team(a.v,0),R=analyse(H,A,false,null,0);
+      tot++; const go=R.top>=th; if(go)ok++;
+      const lab=R.pick==='1'?'Victoire '+H.name:R.pick==='2'?'Victoire '+A.name:'Nul';
+      html+='<li><span class="t">'+esc(H.name)+' – '+esc(A.name)+'</span><span class="m">1 '+pc0(R.b.p1)+' / N '+pc0(R.b.pn)+' / 2 '+pc0(R.b.p2)+' · buts '+R.r.lh.toFixed(1)+'–'+R.r.la.toFixed(1)+'</span><span class="row"><b>'+esc(lab)+' ('+pc0(R.top)+' %)</b><span class="tag '+(go?'go">À jouer':'no">Trop incertain')+'</span></span></li>';
+    });
+    if(tot)html+='<li><span class="m">'+ok+' pronostic'+(ok>1?'s':'')+' retenu'+(ok>1?'s':'')+' sur '+tot+' (seuil '+pc0(th)+' %).</span></li>';
+    $('bout').innerHTML=html;
+  });
+
+  /* Carnet */
+  function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}}
+  function store(a){try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}}
+  let hist=load();
+  const label={'1':'Victoire domicile','N':'Nul','2':'Victoire extérieur'};
+
+  function renderHist(){
+    const done=hist.filter(h=>h.actual), hit=done.filter(h=>h.actual===h.pick).length;
+    $('summary').innerHTML=hist.length===0?'<p class="empty">Aucun pronostic enregistré. Enregistrez-en un, puis indiquez le résultat réel après le match.</p>':
+      '<span><b class="score">'+(done.length?pc0(hit/done.length)+' %':'–')+'</b> de réussite</span><span class="m" style="color:var(--muted)">'+hit+' bon'+(hit>1?'s':'')+' sur '+done.length+' résultat'+(done.length>1?'s':'')+' saisi'+(done.length>1?'s':'')+'</span>';
+    if(done.length){
+      const brier=done.reduce((s,h)=>s+Math.pow(h.p1-(h.actual==='1'?1:0),2)+Math.pow(h.pn-(h.actual==='N'?1:0),2)+Math.pow(h.p2-(h.actual==='2'?1:0),2),0)/done.length;
+      const band=(a,c)=>{const s=done.filter(h=>h.top>=a&&h.top<c);return s.length?pc0(s.filter(h=>h.actual===h.pick).length/s.length)+' % <small>('+s.length+')</small>':'–'};
+      $('calib').innerHTML='<div class="stat"><span class="lab">Confiance ≥ 60 %</span><b>'+band(0.6,2)+'</b></div><div class="stat"><span class="lab">Confiance 50–60 %</span><b>'+band(0.5,0.6)+'</b></div><div class="stat"><span class="lab">Confiance &lt; 50 %</span><b>'+band(0,0.5)+'</b></div><div class="stat"><span class="lab">Score de Brier</span><b>'+brier.toFixed(3)+'</b><small>plus bas = mieux</small></div>';
+    }else $('calib').innerHTML='';
+    $('hist').innerHTML=hist.map((h,i)=>{
+      const res=h.actual?(h.actual===h.pick?'<span class="ok">Juste</span> · résultat : ':'<span class="bad">Raté</span> · résultat : ')+label[h.actual]:
+        '<span>Résultat réel :</span> <button class="ghost small" data-i="'+i+'" data-r="1">1</button> <button class="ghost small" data-i="'+i+'" data-r="N">N</button> <button class="ghost small" data-i="'+i+'" data-r="2">2</button>';
+      return '<li><span class="t">'+esc(h.home)+' – '+esc(h.away)+'</span><span class="m">Pronostic : '+label[h.pick]+' ('+pc0(h.top)+' %) · 1 '+pc0(h.p1)+' / N '+pc0(h.pn)+' / 2 '+pc0(h.p2)+'</span><span class="row m">'+res+'</span></li>';
+    }).join('');
+    $('clear').hidden=hist.length===0;
+  }
+
+  $('save').addEventListener('click',()=>{
+    if(!current)return;
+    hist.unshift(Object.assign({},current)); hist=hist.slice(0,60); store(hist); renderHist();
+  });
+  $('hist').addEventListener('click',e=>{
+    const b=e.target.closest('button[data-i]'); if(!b)return;
+    hist[+b.dataset.i].actual=b.dataset.r; store(hist); renderHist();
+  });
+  $('clear').addEventListener('click',()=>{$('clear').hidden=true; $('clearAsk').hidden=false});
+  $('clearNo').addEventListener('click',()=>{$('clearAsk').hidden=true; renderHist()});
+  $('clearYes').addEventListener('click',()=>{hist=[]; store(hist); $('clearAsk').hidden=true; renderHist()});
+
+  ['selH','selA','adjH','adjA','neutral','o1','oN','o2','wM','th'].forEach(id=>$(id).addEventListener('input',render));
+  LEAGUES.forEach((l,li)=>$('off'+li).addEventListener('input',render));
+  render(); renderHist();
+})();
+</script>
+
+</body>
+</html>
